@@ -6,7 +6,7 @@ namespace MSF.Enums
 {
     public enum EmployeeType
     {
-        Kitchen Staff,
-        Cashier
+        KitchenStaff,
+        Cashier,
     }
 }

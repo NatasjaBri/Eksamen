@@ -4,7 +4,7 @@ using System.Text;
 
 namespace MSF.Models
 {
-    internal class OrderLine
+    public class OrderLine
     {
     }
 }
