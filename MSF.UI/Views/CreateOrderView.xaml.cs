@@ -9,17 +9,28 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using MSF.UI.ViewModels;
 
 namespace MSF.UI.Views
 {
     /// <summary>
     /// Interaction logic for CreateOrderView.xaml
     /// </summary>
-    public partial class CreateOrderView : Window
+    public partial class CreateOrderView : UserControl
     {
-        public CreateOrderView()
+        private readonly CreateOrderViewModel _viewModel;
+
+        public CreateOrderView(CreateOrderViewModel viewModel)
         {
             InitializeComponent();
+            _viewModel = viewModel;
+            DataContext = _viewModel;
+        }
+
+        private void CreateOrder_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.CreateOrder();
         }
     }
 }
+

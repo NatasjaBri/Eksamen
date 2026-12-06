@@ -14,7 +14,13 @@ namespace MSF.UI.ViewModels
 
 		public void CreateOrder()
 		{
-		}
+			CurrentOrder = new Order
+			{
+				OrderDate = DateTime.Now,
+				TotalPrice = 0,
+			};
+			orderService.SaveOrder(CurrentOrder);
+        }
 		public void AddProduct()
 		{
 		}

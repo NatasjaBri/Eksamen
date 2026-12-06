@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Linq;
+using Microsoft.Data.SqlClient;
 
 
 namespace MSF.Repositories
@@ -11,27 +12,67 @@ namespace MSF.Repositories
     // This class implements the IProductRepository interface and provides methods to manage product data.
     public class ProductRepository : IProductRepository
     {
-        // This private field holds the instance of AppDbContext to interact with the database.
-        private readonly AppDbContext _context;
-
-        // The constructor takes an instance of AppDbContext to interact with the database.
-        public ProductRepository(AppDbContext context)
+        private readonly DatabaseConnection databaseConnection;
+        public ProductRepository(DatabaseConnection databaseConnection)
         {
-            _context = context;
+            this.databaseConnection = databaseConnection;
+        }
+        public List<Product> GetAllProducts()
+        {
+            List<Product> products = new();
+            using SqlConnection connection = databaseConnection.GetConnection();
+            string sql = 
+                @"SELECT ProductId, 
+                 Name, 
+                 Price 
+                 FROM Product";
+
+            using SqlCommand command = new(sql, connection);
+            connection.Open();
+            using SqlDataReader reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                Product product = new Product
+                {
+                    ProductId = Convert.ToInt32(reader["ProductId"]),
+                    Name = reader["Name"].ToString(),
+                    Price = Convert.ToDecimal(reader["Price"])
+                };
+            }
+            return products;
         }
 
-        // This method retrieves all products from the repository.
-        // It uses the _context to access the Products collection and returns it as a list.
-        public IEnumerable<Product> GetAllProducts()
-        {
-            return _context.Products.ToList();
-        }
-
-        // This method retrieves a product by its ID from the repository.
-        // It uses the _context to access the Products collection and finds the product with the specified ID.
         public Product? GetProductById(int productId)
         {
-            _context.Products.FirstOrDefault(p => p.ProductId == productId);
+            using SqlConnection connection = databaseConnection.GetConnection();
+
+            string sql =
+                @"SELECT ProductId,
+                 Name,
+                 Price
+                 FROM Product
+                 WHERE ProductId = @ProductId";
+
+            using SqlCommand command = new SqlCommand(sql, connection);
+
+            command.Parameters.AddWithValue("@ProductId", productId);
+
+            connection.Open();
+
+            using SqlDataReader reader = command.ExecuteReader();
+
+            if (reader.Read())
+            {
+                return new Product
+                {
+                    ProductId = Convert.ToInt32(reader["ProductId"]),
+                    Name = reader["Name"].ToString(),
+                    Price = Convert.ToDecimal(reader["Price"])
+                };
+            }
+
+            throw new KeyNotFoundException("Product not found");
         }
     }
 }

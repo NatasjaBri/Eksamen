@@ -9,7 +9,7 @@ namespace MSF.Repositories
     public interface IProductRepository
     {
         // The GetAllProducts method retrieves all products from the repository.
-        IEnumerable<Product> GetAllProducts();
+        List<Product> GetAllProducts();
 
         // This method retrieves a product by its ID from the repository.
         Product? GetProductById(int productId);

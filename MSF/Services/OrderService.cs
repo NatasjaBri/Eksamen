@@ -2,21 +2,42 @@
 using System.Collections.Generic;
 using System.Text;
 using MSF.Models;
+using MSF.Repositories;
 
 namespace MSF.Services
 {
-	public class OrderService
-	{
-		public void SaveOrder(Order order) { }
+	public class OrderService : IOrderService
+    {
+		private readonly IOrderRepository orderRepository;
 
-		public void UpdateOrder(Order order) { }
+		public OrderService(IOrderRepository orderRepository)
+		{
+			this.orderRepository = orderRepository;
+		}
 
-		public void DeleteOrder(int orderId) { }
+		public void SaveOrder(Order order)
+		{
+			orderRepository.Save(order);
+		}
 
-		public Order GetOrderById(int orderId) { }
+		public void UpdateOrder(Order order)
+		{
+			orderRepository.Update(order);
+		}
 
-		public decimal CalculateTotalPrice(Order order) { }
+		public void DeleteOrder(int orderId)
+		{
+			orderRepository.Delete(orderId);
+		}
 
-		public int GenerateOrderId() { }
+		public Order GetOrderById(int orderId)
+		{
+			return orderRepository.GetById(orderId);
+		}
+
+		public decimal CalculateTotalPrice(Order order)
+		{
+			return order.OrderLines.Sum(line => line.LinePrice * line.Quantity);
+        }
 	}
 }

@@ -19,5 +19,7 @@ namespace MSF.Repositories
 
         // Henter en ordre ud fra dens ID.
         Order GetById(int orderId);
+
+        void AddOrderLine(int orderId, OrderLine orderLine);
     }
 }

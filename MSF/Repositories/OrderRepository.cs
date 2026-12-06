@@ -1,6 +1,7 @@
-﻿using MSF.Data;
+﻿using System.Data;
+using MSF.Data;
 using MSF.Models;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 
 namespace MSF.Repositories
 {
@@ -8,68 +9,71 @@ namespace MSF.Repositories
     // Klassen implementerer interfacet IOrderRepository.
     public class OrderRepository : IOrderRepository
     {
-        // readonly betyder, at _context ikke kan gentildeles efter oprettelse.
-        private readonly AppDbContext _context;
+        
+        private readonly DatabaseConnection databaseConnection;
 
         // Constructor: Modtager databasekonteksten via Dependency Injection.
-        public OrderRepository(AppDbContext context)
+        public OrderRepository(DatabaseConnection databaseConnection)
         {
-            _context = context;
+            this.databaseConnection = databaseConnection;
         }
 
         // Gemmer en ny ordre i databasen.
         public void Save(Order order)
         {
-            // Add registrerer ordren som ny.
-            _context.Set<Order>().Add(order);
+            using SqlConnection connection = databaseConnection.GetConnection();
 
-            // SaveChanges gemmer ændringerne i databasen.
-            _context.SaveChanges();
+            using SqlCommand command = new SqlCommand("uspCreateOrder", connection);
+
+            command.CommandType = CommandType.StoredProcedure;
+
+            command.Parameters.AddWithValue("@EmployeeId", order.EmployeeId);
+
+            SqlParameter orderIdParameter = new SqlParameter("@OrderId", SqlDbType.Int);
+
+            command.Parameters.Add(orderIdParameter);
+            connection.Open();
+            command.ExecuteNonQuery();
+            order.OrderId = (int)orderIdParameter.Value;
+
         }
 
         // Opdaterer en eksisterende ordre.
         public void Update(Order order)
         {
-            // Update markerer ordren som ændret.
-            _context.Set<Order>().Update(order);
-
-            // Gemmer ændringerne i databasen.
-            _context.SaveChanges();
+           throw new NotImplementedException();
         }
 
         // Sletter en ordre ud fra dens ID.
         public void Delete(int orderId)
         {
-            // Find søger efter ordren via dens Primary Key.
-            var order = _context.Set<Order>().Find(orderId);
-
-            // Kontrollerer, om ordren eksisterer.
-            if (order != null)
-            {
-                // Remove markerer ordren til sletning.
-                _context.Set<Order>().Remove(order);
-
-                // Udfører sletningen i databasen.
-                _context.SaveChanges();
-            }
+           throw new NotImplementedException();
         }
 
         // Finder en ordre ud fra dens ID.
         public Order GetById(int orderId)
         {
-            // Include henter også ordrens tilhørende ordrelinjer.
-            var order = _context.Set<Order>()
-                .Include(o => o.OrderLines)
-                .FirstOrDefault(o => o.OrderId == orderId);
+            throw new NotImplementedException();
+        }
 
-            // Hvis ordren ikke findes, kastes en exception.
-            if (order == null)
-            {
-                throw new KeyNotFoundException("Order not found");
-            }
+        public void AddOrderLine(int orderId, OrderLine orderLine)
+        {
+            using SqlConnection connection = databaseConnection.GetConnection();
+            using SqlCommand command = new SqlCommand("uspAddOrderLine", connection);
+            command.CommandType = CommandType.StoredProcedure;
+            command.Parameters.AddWithValue("@OrderId", orderId);
+            command.Parameters.AddWithValue("@ProductId", orderLine.ProductId);
+            command.Parameters.AddWithValue("@Quantity", orderLine.Quantity);
+            command.Parameters.AddWithValue("@ProductOptionId", orderLine.ProductOptionId);
+            //OUTPUT parameter
+            SqlParameter orderLineIdParameter = new SqlParameter("@OrderLineId", SqlDbType.Int);
+            orderLineIdParameter.Direction = ParameterDirection.Output;
 
-            // Returnerer den fundne ordre.
-            return order;
+            command.Parameters.Add(orderLineIdParameter);
+            connection.Open();
+            command.ExecuteNonQuery();
+
+            orderLine.OrderLineId = (int)orderLineIdParameter.Value;
         }
     }
 }

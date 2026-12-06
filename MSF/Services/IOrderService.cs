@@ -16,7 +16,5 @@ namespace MSF.Services
 		Order GetOrderById(int orderId);
 
 		decimal CalculateTotalPrice(Order order);
-
-		int GenerateOrderId();
 	}
 }

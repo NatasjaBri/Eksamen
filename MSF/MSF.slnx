@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../MSF.Tests/MSF.Tests.csproj" Id="b6bba6ea-2440-4e94-8e85-a7ba2452ebce" />
   <Project Path="../MSF.UI/MSF.UI.csproj" />
   <Project Path="MSF.csproj" />
 </Solution>

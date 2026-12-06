@@ -1,4 +1,5 @@
-﻿using System;
+﻿using MSF.Enums;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -12,6 +13,6 @@ namespace MSF.Models
         public string Ingredient { get; set; } = string.Empty;
 
         // Angiver ændringstypen, fx "Extra" eller "Remove".
-        public string ModificationType { get; set; } = string.Empty;
+        public ModificationType ModificationType { get; set; }
     }
 }

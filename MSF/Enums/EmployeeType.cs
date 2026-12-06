@@ -8,5 +8,6 @@ namespace MSF.Enums
     {
         KitchenStaff,
         Cashier,
+        Administrator
     }
 }
