@@ -56,23 +56,39 @@ namespace MSF.Repositories
             throw new NotImplementedException();
         }
 
+        // Tilføjer en ordrelinje til en eksisterende ordre.
+        // Metoden kalder vores stored procedure "uspAddOrderLine" i databasen.
+        // som opretter ordrelinjen i databasen og beregner prisen.
         public void AddOrderLine(int orderId, OrderLine orderLine)
         {
+            // Opretter en forbindelse til databasen.
             using SqlConnection connection = databaseConnection.GetConnection();
+            
+            // Opretter en SqlCommand til at kalde stored procedure "uspAddOrderLine".
             using SqlCommand command = new SqlCommand("uspAddOrderLine", connection);
+
+            // Angiver, at kommandoen er en stored procedure.
             command.CommandType = CommandType.StoredProcedure;
+
+            // Tilføjer parametre til vores stored procedure "uspAddOrderLine".
             command.Parameters.AddWithValue("@OrderId", orderId);
             command.Parameters.AddWithValue("@ProductId", orderLine.ProductId);
             command.Parameters.AddWithValue("@Quantity", orderLine.Quantity);
             command.Parameters.AddWithValue("@ProductOptionId", orderLine.ProductOptionId);
-            //OUTPUT parameter
+
+            //Opretter en output parameter til at modtage det genererede OrderLineId fra stored procedure.
             SqlParameter orderLineIdParameter = new SqlParameter("@OrderLineId", SqlDbType.Int);
             orderLineIdParameter.Direction = ParameterDirection.Output;
 
             command.Parameters.Add(orderLineIdParameter);
+            
+            // Åbner forbindelsen til databasen.
             connection.Open();
+
+            // Udfører vores stored procedure.
             command.ExecuteNonQuery();
 
+            // Gemmer det genererede OrderLineId fra output parameteren til vores OrderLine objekt.
             orderLine.OrderLineId = (int)orderLineIdParameter.Value;
         }
     }
