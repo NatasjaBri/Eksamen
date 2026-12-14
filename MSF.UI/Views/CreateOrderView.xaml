@@ -1,39 +1,281 @@
-﻿<UserControl
+﻿<UserControl x:Class="MSF.UI.Views.CreateOrderView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d" x:Class="MSF.UI.Views.CreateOrderView"
-             d:DesignHeight="429.012" d:DesignWidth="587.79">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#F3F5F7">
 
-    <Grid Margin="20">
+    <UserControl.Resources>
 
-        <StackPanel>
+        <!-- Standarddesign til knapper -->
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#236B52"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,8,0,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
 
-            <TextBlock Text="OPRET ORDRE"
-                       FontSize="24"
-                       FontWeight="Bold"
-                       Margin="0,0,0,20"/>
+        <!-- Design til sektionernes overskrifter -->
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,0,0,15"/>
+            <Setter Property="Foreground" Value="#263238"/>
+        </Style>
 
-            <Button Content="Opret ordre"
-                    Width="150"
-                    Height="40"
-                    Click="CreateOrder_Click"/>
+    </UserControl.Resources>
 
-            <TextBlock Text="Ordrenummer"
-                       FontWeight="Bold"
-                       Margin="0,20,0,5"/>
+    <ScrollViewer
+        VerticalScrollBarVisibility="Auto"
+        HorizontalScrollBarVisibility="Auto">
 
-            <TextBlock Text="{Binding CurrentOrder.OrderId}"/>
+        <StackPanel MinWidth="1050" Margin="25">
 
-            <TextBlock Text="Status"
-                       FontWeight="Bold"
-                       Margin="0,20,0,5"/>
+            <!-- SYSTEMETS OVERSKRIFT -->
+            <Border Background="#236B52"
+                    Padding="20"
+                    CornerRadius="8"
+                    Margin="0,0,0,20">
 
-            <TextBlock Text="Oprettet"/>
-            <Button Content="Tilføj til ordre"
-                    Width="150"
-                    Height="40"
-                    />
+                <StackPanel>
+                    <TextBlock Text="MARRAKECH STREET FOOD"
+                               FontSize="26"
+                               FontWeight="Bold"
+                               Foreground="White"/>
+
+                    <TextBlock Text="Ordrehåndtering"
+                               FontSize="14"
+                               Foreground="White"
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+
+            </Border>
+
+            <!-- ORDREOPLYSNINGER -->
+            <Border Background="White"
+                    Padding="15"
+                    CornerRadius="8"
+                    Margin="0,0,0,20">
+
+                <DockPanel>
+
+                    <Button Content="Opret ny ordre"
+                            Width="160"
+                            Height="42"
+                            DockPanel.Dock="Right"
+                            Click="CreateOrder_Click"
+                            Style="{StaticResource ActionButton}"/>
+
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+
+                        <TextBlock Text="Ordrenummer:"
+                                   FontWeight="Bold"
+                                   Margin="0,0,8,0"/>
+
+                        <TextBlock Text="{Binding CurrentOrder.OrderId}"
+                                   Margin="0,0,30,0"/>
+
+                        <TextBlock Text="Status:"
+                                   FontWeight="Bold"
+                                   Margin="0,0,8,0"/>
+
+                        <TextBlock Text="{Binding CurrentOrder.Status}"
+                                   Foreground="#236B52"
+                                   FontWeight="Bold"/>
+
+                    </StackPanel>
+
+                </DockPanel>
+
+            </Border>
+
+            <!-- SYSTEMETS TRE KOLONNER -->
+            <Grid>
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- VENSTRE: PRODUKTER -->
+                <Border Grid.Column="0"
+                        Background="White"
+                        Padding="20"
+                        Margin="0,0,10,0"
+                        CornerRadius="8">
+
+                    <StackPanel>
+
+                        <TextBlock Text="1. Vælg produkt"
+                                   Style="{StaticResource SectionTitle}"/>
+
+                        <!-- Produktlisten hentes senere fra ViewModel -->
+                        <ListBox x:Name="ProductList"
+                                 ItemsSource="{Binding Products}"
+                                 SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
+                                 DisplayMemberPath="Name"
+                                 Height="300"/>
+
+                        <TextBlock Text="Produktpris"
+                                   FontWeight="Bold"
+                                   Margin="0,20,0,5"/>
+
+                        <TextBlock Text="{Binding SelectedProduct.Price, StringFormat={}{0:N2} kr.}"
+                                   FontSize="18"
+                                   Foreground="#236B52"/>
+
+                        <!-- Tilføjer det valgte produkt til ordren -->
+                        <Button x:Name="AddProductButton"
+                        Content="Tilføj produkt"
+                         Click="AddProduct_Click"
+                        Style="{StaticResource ActionButton}"/>
+
+                    </StackPanel>
+
+                </Border>
+
+                <!-- MIDTEN: TILPASNINGER -->
+                <Border Grid.Column="1"
+                        Background="White"
+                        Padding="20"
+                        Margin="5,0,5,0"
+                        CornerRadius="8">
+
+                    <StackPanel>
+
+                        <TextBlock Text="2. Tilpas produkt"
+                                   Style="{StaticResource SectionTitle}"/>
+
+                        <TextBlock Text="Valgt produkt"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,5"/>
+
+                        <TextBlock Text="{Binding SelectedProduct.Name}"
+                                   Margin="0,0,0,20"/>
+
+                        <!-- PROTEIN -->
+                        <TextBlock Text="Vælg protein"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,5"/>
+
+                        <ComboBox x:Name="ProteinComboBox"
+                                  ItemsSource="{Binding AvailableProteins}"
+                                  DisplayMemberPath="ProteinName"
+                                  Height="35"
+                                  Margin="0,0,0,20"/>
+
+                        <!-- SMØRELSE -->
+                        <TextBlock Text="Vælg smørelse"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,5"/>
+
+                        <ComboBox x:Name="SpreadComboBox"
+                                  ItemsSource="{Binding AvailableSpreads}"
+                                  DisplayMemberPath="SpreadName"
+                                  Height="35"
+                                  Margin="0,0,0,20"/>
+
+                        <!-- INGREDIENSER -->
+                        <TextBlock Text="Fravælg ingredienser"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,10"/>
+
+                        <TextBlock Text="Markér de ingredienser, kunden ikke ønsker."
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="Gray"
+                                   Margin="0,0,0,10"/>
+
+                        <ListBox x:Name="IngredientList"
+                                 ItemsSource="{Binding AvailableIngredients}"
+                                 Height="150">
+
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="{Binding Name}"
+                                              Margin="5"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+
+                        </ListBox>
+
+                    </StackPanel>
+
+                </Border>
+
+                <!-- HØJRE: ORDREOVERSIGT -->
+                <Border Grid.Column="2"
+                        Background="White"
+                        Padding="20"
+                        Margin="10,0,0,0"
+                        CornerRadius="8">
+
+                    <StackPanel>
+
+                        <TextBlock Text="3. Ordreoversigt"
+                                   Style="{StaticResource SectionTitle}"/>
+
+                        <!-- Viser ordrelinjerne -->
+                        <DataGrid x:Name="OrderLinesGrid"
+                                  ItemsSource="{Binding CurrentOrder.OrderLines}"
+                                  SelectedItem="{Binding SelectedOrderLine, Mode=TwoWay}"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="False"
+                                  IsReadOnly="True"
+                                  Height="260">
+
+                            <DataGrid.Columns>
+
+                                <DataGridTextColumn Header="Produkt-ID"
+                                                    Binding="{Binding ProductId}"
+                                                    Width="*"/>
+
+                                <DataGridTextColumn Header="Antal"
+                                                    Binding="{Binding Quantity}"
+                                                    Width="*"/>
+
+                                <DataGridTextColumn Header="Pris"
+                                                    Binding="{Binding LinePrice}"
+                                                    Width="*"/>
+
+                            </DataGrid.Columns>
+
+                        </DataGrid>
+
+                        <Button Content="Fjern valgt produkt"
+                                x:Name="RemoveProductButton"
+                                Click="RemoveProduct_Click"
+                                Style="{StaticResource ActionButton}"
+                                Background="#A33A3A"/>
+
+                        <Separator Margin="0,25,0,15"/>
+
+                        <!-- SAMLET PRIS -->
+                        <TextBlock Text="Samlet pris"
+                                   FontSize="16"
+                                   FontWeight="Bold"/>
+
+                        <TextBlock Text="{Binding CurrentOrder.TotalPrice, StringFormat={}{0:N2} kr.}"
+                                   FontSize="26"
+                                   FontWeight="Bold"
+                                   Foreground="#236B52"
+                                   Margin="0,5,0,20"/>
+
+                        <Button Content="Gem ordre"
+                                x:Name="SaveOrderButton"
+                                Style="{StaticResource ActionButton}"/>
+
+                    </StackPanel>
+
+                </Border>
+
+            </Grid>
 
         </StackPanel>
 
-    </Grid>
+    </ScrollViewer>
+
 </UserControl>

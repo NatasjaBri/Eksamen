@@ -31,6 +31,17 @@ namespace MSF.UI.Views
         {
             _viewModel.CreateOrder();
         }
+        // Tilføjer det valgte produkt til ordren.
+        private void AddProduct_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.AddProduct();
+        }
+
+        // Fjerner den valgte ordrelinje fra ordren.
+        private void RemoveProduct_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.RemoveProduct();
+        }
     }
 }
 

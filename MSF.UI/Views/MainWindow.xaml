@@ -5,8 +5,61 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:MSF.UI"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Marrakech Street Food - Ordrehåndtering"
+        Height="850"
+        Width="1450"
+        MinHeight="650"
+        MinWidth="1050"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid Background="#F3F5F7">
+
+        <!-- To rækker: navigation øverst og indhold nedenunder -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- NAVIGATION -->
+        <Border Grid.Row="0"
+                Background="#263238"
+                Padding="15">
+
+            <StackPanel Orientation="Horizontal">
+
+                <!-- UC01 -->
+                <Button Content="Opret ordre"
+                        Width="150"
+                        Height="40"
+                        Margin="5"/>
+
+                <!-- UC02 -->
+                <Button Content="Registrer produkter"
+                        Width="170"
+                        Height="40"
+                        Margin="5"/>
+
+                <!-- UC03 -->
+                <Button Content="Annuller ordre"
+                        Width="150"
+                        Height="40"
+                        Margin="5"/>
+
+                <!-- UC04 -->
+                <Button Content="Søg ordre"
+                        Width="150"
+                        Height="40"
+                        Margin="5"/>
+
+            </StackPanel>
+
+        </Border>
+
+        <!-- INDHOLD -->
+        <!-- Beholder vores eksisterende ordreformular -->
+        <ContentControl x:Name="MainContent"
+                        Grid.Row="1"/>
 
     </Grid>
+
 </Window>

@@ -30,6 +30,8 @@ namespace MSF.Repositories
             command.Parameters.AddWithValue("@EmployeeId", order.EmployeeId);
 
             SqlParameter orderIdParameter = new SqlParameter("@OrderId", SqlDbType.Int);
+            // Fortæller SQL Server, at parameteren skal returnere det nye ordre-ID.
+            orderIdParameter.Direction = ParameterDirection.Output;
 
             command.Parameters.Add(orderIdParameter);
             connection.Open();
@@ -44,10 +46,12 @@ namespace MSF.Repositories
            throw new NotImplementedException();
         }
 
-        // Sletter en ordre ud fra dens ID.
-        public void Delete(int orderId)
+        // Annullerer en ordre ved at ændre status til "Cancelled".
+        // Ordren skal bevares i databasen, så ordrehistorikken ikke mistes.
+        public void CancelOrder(int orderId)
         {
-           throw new NotImplementedException();
+            // Databaseoperationen implementeres, når V2 er klar.
+            throw new NotImplementedException();
         }
 
         // Finder en ordre ud fra dens ID.
@@ -74,7 +78,11 @@ namespace MSF.Repositories
             command.Parameters.AddWithValue("@OrderId", orderId);
             command.Parameters.AddWithValue("@ProductId", orderLine.ProductId);
             command.Parameters.AddWithValue("@Quantity", orderLine.Quantity);
-            command.Parameters.AddWithValue("@ProductOptionId", orderLine.ProductOptionId);
+            command.Parameters.Add("@ProteinChoiceId", SqlDbType.Int).Value =
+                (object?)orderLine.ProteinChoiceId ?? DBNull.Value;
+            command.Parameters.Add("@SpreadChoiceId", SqlDbType.Int).Value =
+                (object?)orderLine.SpreadChoiceId ?? DBNull.Value;
+
 
             //Opretter en output parameter til at modtage det genererede OrderLineId fra stored procedure.
             SqlParameter orderLineIdParameter = new SqlParameter("@OrderLineId", SqlDbType.Int);
