@@ -8,18 +8,20 @@ namespace MSF.Repositories
     // Interface, der definerer databaseoperationer for ordrer.
     public interface IOrderRepository
     {
-        // Gemmer en ordre i databasen.
+        // Gemmer en ny ordre i databasen.
         void Save(Order order);
 
         // Opdaterer en eksisterende ordre.
         void Update(Order order);
 
-        // Sletter en ordre ud fra dens ID.
-        void Delete(int orderId);
+        // Annullerer en ordre ved at ændre dens status.
+        // Ordren bevares i databasen.
+        void CancelOrder(int orderId);
 
         // Henter en ordre ud fra dens ID.
         Order GetById(int orderId);
 
+        // Tilføjer en ordrelinje til en eksisterende ordre.
         void AddOrderLine(int orderId, OrderLine orderLine);
     }
 }

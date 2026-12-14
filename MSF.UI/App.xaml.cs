@@ -9,6 +9,7 @@ namespace MSF.UI
     /// </summary>
     public partial class App : Application
     {
+
     }
 
 }

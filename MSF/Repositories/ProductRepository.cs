@@ -21,7 +21,7 @@ namespace MSF.Repositories
         {
             List<Product> products = new();
             using SqlConnection connection = databaseConnection.GetConnection();
-            string sql = 
+            string sql =
                 @"SELECT ProductId, 
                  Name, 
                  Price 
@@ -36,12 +36,18 @@ namespace MSF.Repositories
                 Product product = new Product
                 {
                     ProductId = Convert.ToInt32(reader["ProductId"]),
-                    Name = reader["Name"].ToString(),
+                    Name = reader["Name"].ToString() ?? string.Empty,
                     Price = Convert.ToDecimal(reader["Price"])
                 };
+
+                // Tilføjer produktet til listen.
+                products.Add(product);
             }
+
             return products;
-        }
+
+           }
+        
 
         public Product? GetProductById(int productId)
         {
@@ -67,12 +73,14 @@ namespace MSF.Repositories
                 return new Product
                 {
                     ProductId = Convert.ToInt32(reader["ProductId"]),
-                    Name = reader["Name"].ToString(),
+                    // Sikrer, at Name aldrig får værdien null.
+                    Name = reader["Name"].ToString() ?? string.Empty,
                     Price = Convert.ToDecimal(reader["Price"])
                 };
             }
 
-            throw new KeyNotFoundException("Product not found");
+            // Returnerer null, hvis produktet ikke findes i databasen.
+            return null; 
         }
     }
 }

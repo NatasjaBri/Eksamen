@@ -19,6 +19,20 @@ namespace MSF.UI
         public MainWindow()
         {
             InitializeComponent();
+
+            // Opretter de eksisterende klasser til ordrebehandling.
+            var databaseConnection = new MSF.Data.DatabaseConnection();
+            var orderRepository = new MSF.Repositories.OrderRepository(databaseConnection);
+            var productRepository = new MSF.Repositories.ProductRepository(databaseConnection);
+            var orderService = new MSF.Services.OrderService(orderRepository);
+
+            // Opretter ViewModel og forbinder den med ordrevisningen.
+            var viewModel = new MSF.UI.ViewModels.CreateOrderViewModel(
+                orderService,
+                productRepository);
+
+            // Viser ordreformularen i hovedvinduet.
+            MainContent.Content = new MSF.UI.Views.CreateOrderView(viewModel);
         }
     }
 }

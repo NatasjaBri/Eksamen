@@ -11,7 +11,7 @@ namespace MSF.Services
 
 		void UpdateOrder(Order order);
 
-		void DeleteOrder(int orderId);
+		void CancelOrder(int orderId);
 
 		Order GetOrderById(int orderId);
 
