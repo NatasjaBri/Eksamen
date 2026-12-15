@@ -1,9 +1,9 @@
-﻿
 using System.Data;
 using MSF.Data;
 using MSF.Models;
 using Microsoft.Data.SqlClient;
 using System.Linq;
+using System.Collections.Generic;
 
 namespace MSF.Repositories
 {
@@ -46,35 +46,119 @@ namespace MSF.Repositories
             throw new NotImplementedException();
         }
 
-        // Annullerer en ordre ved at ændre status til "Cancelled".
-        // Ordren skal bevares i databasen, så ordrehistorikken ikke mistes.
+        // Annullerer en ordre ved at ændre status i databasen.
+        // Ordren bevares i databasen, så ordrehistorikken ikke mistes.
         public void CancelOrder(int orderId)
         {
-            // Databaseoperationen implementeres, når V2 er klar.
-            throw new NotImplementedException();
+            using SqlConnection connection = databaseConnection.GetConnection();
+
+            using SqlCommand command = new SqlCommand("dbo.uspCancelOrder", connection);
+
+            command.CommandType = CommandType.StoredProcedure;
+
+            command.Parameters.AddWithValue("@OrderId", orderId);
+
+            connection.Open();
+
+            command.ExecuteNonQuery();
         }
 
         // Finder en ordre ud fra dens ID.
         public Order GetById(int orderId)
         {
-            throw new NotImplementedException();
+            using SqlConnection connection = databaseConnection.GetConnection();
+
+            using SqlCommand command = new SqlCommand("dbo.uspGetOrderById", connection);
+
+            command.CommandType = CommandType.StoredProcedure;
+
+            command.Parameters.AddWithValue("@OrderId", orderId);
+
+            connection.Open();
+
+            using SqlDataReader reader = command.ExecuteReader();
+
+            Order? order = null;
+
+            Dictionary<int, OrderLine> orderLines = new();
+
+            while (reader.Read())
+            {
+                // Opretter ordren første gang, der læses en række.
+                if (order == null)
+                {
+                    order = new Order
+                    {
+                        OrderId = Convert.ToInt32(reader["OrderId"]),
+                        EmployeeId = Convert.ToInt32(reader["EmployeeId"]),
+                        OrderDate = Convert.ToDateTime(reader["OrderDate"]),
+                        TotalPrice = Convert.ToDecimal(reader["TotalPrice"]),
+                        Status = reader["Status"].ToString() ?? string.Empty
+                    };
+                }
+
+                // Kontrollerer, om der findes en ordrelinje.
+                if (reader["OrderLineId"] == DBNull.Value)
+                {
+                    continue;
+                }
+
+                int orderLineId = Convert.ToInt32(reader["OrderLineId"]);
+
+                // Opretter kun ordrelinjen én gang.
+                if (!orderLines.ContainsKey(orderLineId))
+                {
+                    OrderLine orderLine = new OrderLine
+                    {
+                        OrderLineId = orderLineId,
+                        OrderId = order.OrderId,
+                        ProductId = Convert.ToInt32(reader["ProductId"]),
+                        Quantity = Convert.ToInt32(reader["Quantity"]),
+                        UnitPrice = Convert.ToDecimal(reader["UnitPrice"]),
+                        LinePrice = Convert.ToDecimal(reader["LinePrice"]),
+
+                        ProteinChoiceId = reader["ProteinChoiceId"] == DBNull.Value
+                            ? null
+                            : Convert.ToInt32(reader["ProteinChoiceId"]),
+
+                        SpreadChoiceId = reader["SpreadChoiceId"] == DBNull.Value
+                            ? null
+                            : Convert.ToInt32(reader["SpreadChoiceId"])
+                    };
+
+                    orderLines.Add(orderLineId, orderLine);
+                    order.OrderLines.Add(orderLine);
+                }
+
+                // Registrerer ingredienser, der er fjernet fra ordrelinjen.
+                if (reader["IngredientId"] != DBNull.Value &&
+                    Convert.ToBoolean(reader["IsRemoved"]))
+                {
+                    int ingredientId = Convert.ToInt32(reader["IngredientId"]);
+
+                    OrderLine currentOrderLine = orderLines[orderLineId];
+
+                    if (!currentOrderLine.RemovedIngredientIds.Contains(ingredientId))
+                    {
+                        currentOrderLine.RemovedIngredientIds.Add(ingredientId);
+                    }
+                }
+            }
+
+            return order ?? throw new InvalidOperationException(
+                "Ordren blev ikke fundet.");
         }
 
         // Tilføjer en ordrelinje til en eksisterende ordre.
-        // Metoden kalder vores stored procedure "uspAddOrderLine" i databasen.
-        // som opretter ordrelinjen i databasen og beregner prisen.
+        // Metoden kalder stored procedure "uspAddOrderLine".
         public void AddOrderLine(int orderId, OrderLine orderLine)
         {
-            // Opretter en forbindelse til databasen.
             using SqlConnection connection = databaseConnection.GetConnection();
 
-            // Opretter en SqlCommand til at kalde stored procedure "uspAddOrderLine".
             using SqlCommand command = new SqlCommand("uspAddOrderLine", connection);
 
-            // Angiver, at kommandoen er en stored procedure.
             command.CommandType = CommandType.StoredProcedure;
 
-            // Tilføjer parametre til vores stored procedure "uspAddOrderLine".
             command.Parameters.AddWithValue("@OrderId", orderId);
             command.Parameters.AddWithValue("@ProductId", orderLine.ProductId);
             command.Parameters.AddWithValue("@Quantity", orderLine.Quantity);
@@ -85,7 +169,7 @@ namespace MSF.Repositories
             command.Parameters.Add("@SpreadChoiceId", SqlDbType.Int).Value =
                 (object?)orderLine.SpreadChoiceId ?? DBNull.Value;
 
-            // Omdanner listen over fravalgte ingredienser til kommaseparerede ID'er.
+            // Omdanner fravalgte ingredienser til kommaseparerede ID'er.
             string removedIngredientIds =
                 string.Join(",", orderLine.RemovedIngredientIds);
 
@@ -94,19 +178,18 @@ namespace MSF.Repositories
                     ? DBNull.Value
                     : removedIngredientIds;
 
-            // Opretter en output parameter til at modtage det genererede OrderLineId fra stored procedure.
-            SqlParameter orderLineIdParameter = new SqlParameter("@OrderLineId", SqlDbType.Int);
+            // Modtager det genererede OrderLineId.
+            SqlParameter orderLineIdParameter =
+                new SqlParameter("@OrderLineId", SqlDbType.Int);
+
             orderLineIdParameter.Direction = ParameterDirection.Output;
 
             command.Parameters.Add(orderLineIdParameter);
 
-            // Åbner forbindelsen til databasen.
             connection.Open();
 
-            // Udfører vores stored procedure.
             command.ExecuteNonQuery();
 
-            // Gemmer det genererede OrderLineId fra output parameteren til vores OrderLine objekt.
             orderLine.OrderLineId = (int)orderLineIdParameter.Value;
         }
     }
