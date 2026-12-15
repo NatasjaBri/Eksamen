@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,7 +11,7 @@ namespace MSF.Data
 
         public DatabaseConnection()
         {
-            connectionString = "Server=localhost;Database=MarrakechStreetFoodDB;Trusted_Connection=True;TrustServerCertificate=True;";
+            connectionString = "Server=.\\SQL2025;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
         }
 
         public SqlConnection GetConnection()
