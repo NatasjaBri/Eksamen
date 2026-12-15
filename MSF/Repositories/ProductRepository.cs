@@ -6,29 +6,34 @@ using System.Text;
 using System.Linq;
 using Microsoft.Data.SqlClient;
 
-
 namespace MSF.Repositories
 {
     // This class implements the IProductRepository interface and provides methods to manage product data.
     public class ProductRepository : IProductRepository
     {
         private readonly DatabaseConnection databaseConnection;
+
         public ProductRepository(DatabaseConnection databaseConnection)
         {
             this.databaseConnection = databaseConnection;
         }
+
         public List<Product> GetAllProducts()
         {
             List<Product> products = new();
+
             using SqlConnection connection = databaseConnection.GetConnection();
+
             string sql =
                 @"SELECT ProductId, 
                  Name, 
                  Price 
-                 FROM Product";
+                 FROM dbo.Product";
 
             using SqlCommand command = new(sql, connection);
+
             connection.Open();
+
             using SqlDataReader reader = command.ExecuteReader();
 
             while (reader.Read())
@@ -45,9 +50,7 @@ namespace MSF.Repositories
             }
 
             return products;
-
-           }
-        
+        }
 
         public Product? GetProductById(int productId)
         {
@@ -57,7 +60,7 @@ namespace MSF.Repositories
                 @"SELECT ProductId,
                  Name,
                  Price
-                 FROM Product
+                 FROM dbo.Product
                  WHERE ProductId = @ProductId";
 
             using SqlCommand command = new SqlCommand(sql, connection);
@@ -80,7 +83,7 @@ namespace MSF.Repositories
             }
 
             // Returnerer null, hvis produktet ikke findes i databasen.
-            return null; 
+            return null;
         }
     }
 }
