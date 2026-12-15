@@ -18,6 +18,7 @@ namespace MSF.Repositories
         }
 
         // Henter alle produkter med protein, smørelse og ingredienser.
+        // Henter alle produkter med protein, smørelse og ingredienser.
         public List<Product> GetAllProducts()
         {
             List<Product> products = new();
@@ -27,24 +28,28 @@ namespace MSF.Repositories
 
             string sql =
                 @"SELECT ProductId, Name, Price
-                  FROM dbo.Product";
+                 FROM dbo.Product";
 
-            using SqlCommand command = new(sql, connection);
-            using SqlDataReader reader = command.ExecuteReader();
-
-            while (reader.Read())
+            // Henter først alle produkterne fra databasen.
+            using (SqlCommand command = new SqlCommand(sql, connection))
             {
-                Product product = new Product
+                using (SqlDataReader reader = command.ExecuteReader())
                 {
-                    ProductId = Convert.ToInt32(reader["ProductId"]),
-                    Name = reader["Name"].ToString() ?? string.Empty,
-                    Price = Convert.ToDecimal(reader["Price"])
-                };
+                    while (reader.Read())
+                    {
+                        Product product = new Product
+                        {
+                            ProductId = Convert.ToInt32(reader["ProductId"]),
+                            Name = reader["Name"].ToString() ?? string.Empty,
+                            Price = Convert.ToDecimal(reader["Price"])
+                        };
 
-                products.Add(product);
+                        products.Add(product);
+                    }
+                }
             }
 
-            // Henter valgmuligheder og ingredienser for hvert produkt.
+            // Henter valgmuligheder, efter den første DataReader er lukket.
             foreach (Product product in products)
             {
                 LoadProductOptions(connection, product);

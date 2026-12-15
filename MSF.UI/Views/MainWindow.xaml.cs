@@ -18,6 +18,8 @@ namespace MSF.UI
     {
         // Opretter en instans af IOrderService, som bruges til at håndtere ordrelogik.
         private readonly MSF.Services.IOrderService orderService;
+        // Gemmer ordrevisningen, så den kan genbruges ved navigation.
+        private readonly MSF.UI.Views.CreateOrderView createOrderView;
         public MainWindow()
         {
             InitializeComponent();
@@ -34,9 +36,15 @@ namespace MSF.UI
                 productRepository);
 
             // Viser ordreformularen i hovedvinduet.
-            MainContent.Content = new MSF.UI.Views.CreateOrderView(viewModel);
+            createOrderView = new MSF.UI.Views.CreateOrderView(viewModel);
+            MainContent.Content = createOrderView;
         }
-        // UC04: Åbner visningen til søgning efter ordrer.
+        // UC01 og UC02: Viser den eksisterende ordreformular.
+        private void CreateOrder_Click(object sender, RoutedEventArgs e)
+        {
+            MainContent.Content = createOrderView;
+        }
+        // UC03 og UC04: Åbner visningen til søgning efter ordrer.
         private void SearchOrder_Click(object sender, RoutedEventArgs e)
         {
             var viewModel = new MSF.UI.ViewModels.SearchOrderViewModel(orderService);

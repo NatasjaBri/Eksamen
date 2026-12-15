@@ -31,19 +31,22 @@
                 <Button Content="Opret ordre"
                         Width="150"
                         Height="40"
-                        Margin="5"/>
+                        Margin="5"
+                        Click="CreateOrder_Click"/>
 
                 <!-- UC02 -->
                 <Button Content="Registrer produkter"
                         Width="170"
                         Height="40"
-                        Margin="5"/>
+                        Margin="5"
+                        Click="CreateOrder_Click"/>
 
                 <!-- UC03 -->
                 <Button Content="Annuller ordre"
                         Width="150"
                         Height="40"
-                        Margin="5"/>
+                        Margin="5"
+                        Click="SearchOrder_Click"/>
 
                 <!-- UC04 -->
                 <Button Content="Søg ordre"
