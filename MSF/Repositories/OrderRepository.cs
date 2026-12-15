@@ -40,10 +40,25 @@ namespace MSF.Repositories
             order.OrderId = (int)orderIdParameter.Value;
         }
 
-        // Opdaterer en eksisterende ordre.
+        // Opdaterer status på en eksisterende ordre.
         public void Update(Order order)
         {
-            throw new NotImplementedException();
+            using SqlConnection connection = databaseConnection.GetConnection();
+
+            using SqlCommand command = new SqlCommand(
+                "dbo.uspUpdateOrderStatus", connection);
+
+            command.CommandType = CommandType.StoredProcedure;
+
+            command.Parameters.Add("@OrderId", SqlDbType.Int).Value =
+                order.OrderId;
+
+            command.Parameters.Add("@Status", SqlDbType.NVarChar, 30).Value =
+                order.Status;
+
+            connection.Open();
+
+            command.ExecuteNonQuery();
         }
 
         // Annullerer en ordre ved at ændre status i databasen.
@@ -194,3 +209,4 @@ namespace MSF.Repositories
         }
     }
 }
+
