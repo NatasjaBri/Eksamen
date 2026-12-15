@@ -1,7 +1,9 @@
-﻿using System.Data;
+﻿
+using System.Data;
 using MSF.Data;
 using MSF.Models;
 using Microsoft.Data.SqlClient;
+using System.Linq;
 
 namespace MSF.Repositories
 {
@@ -9,7 +11,6 @@ namespace MSF.Repositories
     // Klassen implementerer interfacet IOrderRepository.
     public class OrderRepository : IOrderRepository
     {
-        
         private readonly DatabaseConnection databaseConnection;
 
         // Constructor: Modtager databasekonteksten via Dependency Injection.
@@ -37,13 +38,12 @@ namespace MSF.Repositories
             connection.Open();
             command.ExecuteNonQuery();
             order.OrderId = (int)orderIdParameter.Value;
-
         }
 
         // Opdaterer en eksisterende ordre.
         public void Update(Order order)
         {
-           throw new NotImplementedException();
+            throw new NotImplementedException();
         }
 
         // Annullerer en ordre ved at ændre status til "Cancelled".
@@ -67,7 +67,7 @@ namespace MSF.Repositories
         {
             // Opretter en forbindelse til databasen.
             using SqlConnection connection = databaseConnection.GetConnection();
-            
+
             // Opretter en SqlCommand til at kalde stored procedure "uspAddOrderLine".
             using SqlCommand command = new SqlCommand("uspAddOrderLine", connection);
 
@@ -78,18 +78,28 @@ namespace MSF.Repositories
             command.Parameters.AddWithValue("@OrderId", orderId);
             command.Parameters.AddWithValue("@ProductId", orderLine.ProductId);
             command.Parameters.AddWithValue("@Quantity", orderLine.Quantity);
+
             command.Parameters.Add("@ProteinChoiceId", SqlDbType.Int).Value =
                 (object?)orderLine.ProteinChoiceId ?? DBNull.Value;
+
             command.Parameters.Add("@SpreadChoiceId", SqlDbType.Int).Value =
                 (object?)orderLine.SpreadChoiceId ?? DBNull.Value;
 
+            // Omdanner listen over fravalgte ingredienser til kommaseparerede ID'er.
+            string removedIngredientIds =
+                string.Join(",", orderLine.RemovedIngredientIds);
 
-            //Opretter en output parameter til at modtage det genererede OrderLineId fra stored procedure.
+            command.Parameters.Add("@RemovedIngredientIds", SqlDbType.NVarChar, -1).Value =
+                string.IsNullOrEmpty(removedIngredientIds)
+                    ? DBNull.Value
+                    : removedIngredientIds;
+
+            // Opretter en output parameter til at modtage det genererede OrderLineId fra stored procedure.
             SqlParameter orderLineIdParameter = new SqlParameter("@OrderLineId", SqlDbType.Int);
             orderLineIdParameter.Direction = ParameterDirection.Output;
 
             command.Parameters.Add(orderLineIdParameter);
-            
+
             // Åbner forbindelsen til databasen.
             connection.Open();
 
