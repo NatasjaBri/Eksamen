@@ -33,23 +33,30 @@ namespace MSF.Services
 			orderRepository.Update(order);
 		}
 
-        // UC03: Annullerer en ordre efter kontrol af dens status.
-        public void CancelOrder(int orderId)
+        // UC03: Annullerer en ordre, hvis dens status tillader det.
+        public bool CancelOrder(int orderId)
         {
             // Kontrollerer, at ordrenummeret er gyldigt.
             if (orderId <= 0)
-                return;
+                return false;
 
             // Henter den eksisterende ordre.
-            Order order = orderRepository.GetById(orderId);
+            Order? order = orderRepository.GetById(orderId);
+
+            // Kontrollerer, at ordren findes.
+            if (order == null)
+                return false;
 
             // Afsluttede og annullerede ordrer må ikke annulleres igen.
             if (order.Status == "Completed" ||
                 order.Status == "Cancelled")
-                return;
+                return false;
 
             // Annullerer ordren via repository-laget.
             orderRepository.CancelOrder(orderId);
+
+            // Returnerer true, når annulleringen er gennemført.
+            return true;
         }
 
         public Order GetOrderById(int orderId)

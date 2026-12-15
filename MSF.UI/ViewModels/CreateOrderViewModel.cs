@@ -212,25 +212,7 @@ namespace MSF.UI.ViewModels
             orderService.UpdateOrder(CurrentOrder);
         }
 
-        // UC03: Annullerer ordren uden at slette den.
-        // UC03: Annullerer en ordre uden at slette den.
-        public void CancelOrder()
-        {
-            // Kontrollerer, at ordren findes og er gemt.
-            if (CurrentOrder == null || CurrentOrder.OrderId <= 0)
-                return;
-
-            // En annulleret eller afsluttet ordre må ikke annulleres igen.
-            if (CurrentOrder.Status == "Cancelled" ||
-                CurrentOrder.Status == "Completed")
-                return;
-
-            // Sender annulleringen til service-laget.
-            orderService.CancelOrder(CurrentOrder.OrderId);
-
-            // Opdaterer status i hukommelsen.
-            CurrentOrder.Status = "Cancelled";
-        }
+      
 
         // Beregner den samlede pris for ordrelinjerne.
         public decimal CalculatePrice()
@@ -240,29 +222,6 @@ namespace MSF.UI.ViewModels
 
             return CurrentOrder.OrderLines.Sum(
                 line => line.Quantity * line.UnitPrice);
-        }
-
-        // UC04: Søger efter en ordre ud fra ordrenummeret.
-        public void SearchOrder()
-        {
-            // Kontrollerer, at ordrenummeret er gyldigt.
-            if (SearchOrderId <= 0)
-                return;
-
-            // Henter ordren gennem service-laget.
-            CurrentOrder = orderService.GetOrderById(SearchOrderId);
-
-            // Nulstiller den tidligere valgte ordrelinje.
-            SelectedOrderLine = null;
-
-            // Kontrollerer, om ordren blev fundet.
-            if (CurrentOrder == null)
-            {
-                SearchMessage = "Ordren blev ikke fundet.";
-                return;
-            }
-
-            SearchMessage = "Ordren blev fundet.";
         }
 
     }

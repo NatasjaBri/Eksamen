@@ -16,6 +16,8 @@ namespace MSF.UI
     /// </summary>
     public partial class MainWindow : Window
     {
+        // Opretter en instans af IOrderService, som bruges til at håndtere ordrelogik.
+        private readonly MSF.Services.IOrderService orderService;
         public MainWindow()
         {
             InitializeComponent();
@@ -24,7 +26,7 @@ namespace MSF.UI
             var databaseConnection = new MSF.Data.DatabaseConnection();
             var orderRepository = new MSF.Repositories.OrderRepository(databaseConnection);
             var productRepository = new MSF.Repositories.ProductRepository(databaseConnection);
-            var orderService = new MSF.Services.OrderService(orderRepository);
+            orderService = new MSF.Services.OrderService(orderRepository);
 
             // Opretter ViewModel og forbinder den med ordrevisningen.
             var viewModel = new MSF.UI.ViewModels.CreateOrderViewModel(
@@ -33,6 +35,13 @@ namespace MSF.UI
 
             // Viser ordreformularen i hovedvinduet.
             MainContent.Content = new MSF.UI.Views.CreateOrderView(viewModel);
+        }
+        // UC04: Åbner visningen til søgning efter ordrer.
+        private void SearchOrder_Click(object sender, RoutedEventArgs e)
+        {
+            var viewModel = new MSF.UI.ViewModels.SearchOrderViewModel(orderService);
+
+            MainContent.Content = new MSF.UI.Views.SearchOrderView(viewModel);
         }
     }
 }
