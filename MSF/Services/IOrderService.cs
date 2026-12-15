@@ -11,9 +11,10 @@ namespace MSF.Services
 
 		void UpdateOrder(Order order);
 
-		void CancelOrder(int orderId);
+        // UC03: Annullerer en ordre og returnerer, om annulleringen lykkedes.
+        bool CancelOrder(int orderId);
 
-		Order GetOrderById(int orderId);
+        Order GetOrderById(int orderId);
 
 		decimal CalculateTotalPrice(Order order);
 	}
