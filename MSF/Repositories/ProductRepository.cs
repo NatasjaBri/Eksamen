@@ -1,14 +1,13 @@
-﻿using MSF.Data;
+
+using MSF.Data;
 using MSF.Models;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
-using System.Text;
-using System.Linq;
-using Microsoft.Data.SqlClient;
 
 namespace MSF.Repositories
 {
-    // This class implements the IProductRepository interface and provides methods to manage product data.
+    // Henter produkter og deres tilhørende valgmuligheder fra databasen.
     public class ProductRepository : IProductRepository
     {
         private readonly DatabaseConnection databaseConnection;
@@ -18,22 +17,19 @@ namespace MSF.Repositories
             this.databaseConnection = databaseConnection;
         }
 
+        // Henter alle produkter med protein, smørelse og ingredienser.
         public List<Product> GetAllProducts()
         {
             List<Product> products = new();
 
             using SqlConnection connection = databaseConnection.GetConnection();
-
-            string sql =
-                @"SELECT ProductId, 
-                 Name, 
-                 Price 
-                 FROM dbo.Product";
-
-            using SqlCommand command = new(sql, connection);
-
             connection.Open();
 
+            string sql =
+                @"SELECT ProductId, Name, Price
+                  FROM dbo.Product";
+
+            using SqlCommand command = new(sql, connection);
             using SqlDataReader reader = command.ExecuteReader();
 
             while (reader.Read())
@@ -45,45 +41,131 @@ namespace MSF.Repositories
                     Price = Convert.ToDecimal(reader["Price"])
                 };
 
-                // Tilføjer produktet til listen.
                 products.Add(product);
+            }
+
+            // Henter valgmuligheder og ingredienser for hvert produkt.
+            foreach (Product product in products)
+            {
+                LoadProductOptions(connection, product);
             }
 
             return products;
         }
 
+        // Henter ét produkt med dets valgmuligheder og ingredienser.
         public Product? GetProductById(int productId)
         {
             using SqlConnection connection = databaseConnection.GetConnection();
-
-            string sql =
-                @"SELECT ProductId,
-                 Name,
-                 Price
-                 FROM dbo.Product
-                 WHERE ProductId = @ProductId";
-
-            using SqlCommand command = new SqlCommand(sql, connection);
-
-            command.Parameters.AddWithValue("@ProductId", productId);
-
             connection.Open();
 
-            using SqlDataReader reader = command.ExecuteReader();
+            string sql =
+                @"SELECT ProductId, Name, Price
+                  FROM dbo.Product
+                  WHERE ProductId = @ProductId";
 
-            if (reader.Read())
+            Product? product = null;
+
+            using (SqlCommand command = new SqlCommand(sql, connection))
             {
-                return new Product
+                command.Parameters.AddWithValue("@ProductId", productId);
+
+                using SqlDataReader reader = command.ExecuteReader();
+
+                if (reader.Read())
                 {
-                    ProductId = Convert.ToInt32(reader["ProductId"]),
-                    // Sikrer, at Name aldrig får værdien null.
-                    Name = reader["Name"].ToString() ?? string.Empty,
-                    Price = Convert.ToDecimal(reader["Price"])
-                };
+                    product = new Product
+                    {
+                        ProductId = Convert.ToInt32(reader["ProductId"]),
+                        Name = reader["Name"].ToString() ?? string.Empty,
+                        Price = Convert.ToDecimal(reader["Price"])
+                    };
+                }
             }
 
-            // Returnerer null, hvis produktet ikke findes i databasen.
-            return null;
+            if (product != null)
+            {
+                LoadProductOptions(connection, product);
+            }
+
+            return product;
+        }
+
+        // Henter proteinvalg, smørelsesvalg og ingredienser for ét produkt.
+        private void LoadProductOptions(SqlConnection connection, Product product)
+        {
+            // Henter produktets tilladte proteinvalg.
+            string proteinSql =
+                @"SELECT pt.ProteinChoiceId, pt.ProteinName
+                  FROM dbo.ProductProteinType ppt
+                  INNER JOIN dbo.ProteinType pt
+                      ON ppt.ProteinChoiceId = pt.ProteinChoiceId
+                  WHERE ppt.ProductId = @ProductId";
+
+            using (SqlCommand command = new SqlCommand(proteinSql, connection))
+            {
+                command.Parameters.AddWithValue("@ProductId", product.ProductId);
+
+                using SqlDataReader reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    product.ProteinTypes.Add(new ProteinType
+                    {
+                        ProteinChoiceId = Convert.ToInt32(reader["ProteinChoiceId"]),
+                        ProteinName = reader["ProteinName"].ToString() ?? string.Empty
+                    });
+                }
+            }
+
+            // Henter produktets tilladte smørelsesvalg.
+            string spreadSql =
+                @"SELECT st.SpreadChoiceId, st.SpreadName
+                  FROM dbo.ProductSpreadType pst
+                  INNER JOIN dbo.SpreadType st
+                      ON pst.SpreadChoiceId = st.SpreadChoiceId
+                  WHERE pst.ProductId = @ProductId";
+
+            using (SqlCommand command = new SqlCommand(spreadSql, connection))
+            {
+                command.Parameters.AddWithValue("@ProductId", product.ProductId);
+
+                using SqlDataReader reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    product.SpreadTypes.Add(new SpreadType
+                    {
+                        SpreadChoiceId = Convert.ToInt32(reader["SpreadChoiceId"]),
+                        SpreadName = reader["SpreadName"].ToString() ?? string.Empty
+                    });
+                }
+            }
+
+            // Henter produktets ingredienser og deres fravalgsstatus.
+            string ingredientSql =
+                @"SELECT i.IngredientId, i.Name, pi.IsRemovable
+                  FROM dbo.ProductIngredient pi
+                  INNER JOIN dbo.Ingredient i
+                      ON pi.IngredientId = i.IngredientId
+                  WHERE pi.ProductId = @ProductId";
+
+            using (SqlCommand command = new SqlCommand(ingredientSql, connection))
+            {
+                command.Parameters.AddWithValue("@ProductId", product.ProductId);
+
+                using SqlDataReader reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    product.Ingredients.Add(new Ingredient
+                    {
+                        IngredientId = Convert.ToInt32(reader["IngredientId"]),
+                        Name = reader["Name"].ToString() ?? string.Empty,
+                        IsRemovable = Convert.ToBoolean(reader["IsRemovable"])
+                    });
+                }
+            }
         }
     }
 }
