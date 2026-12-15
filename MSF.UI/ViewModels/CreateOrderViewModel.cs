@@ -10,99 +10,117 @@ namespace MSF.UI.ViewModels
 {
     public class CreateOrderViewModel : INotifyPropertyChanged
     {
-        // Giver WPF besked, når en property ændrer værdi.
+        // Giver WPF besked, når noget ændres.
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        // Opdaterer brugergrænsefladen ved ændringer.
         private void OnPropertyChanged(string propertyName)
         {
             PropertyChanged?.Invoke(
                 this,
                 new PropertyChangedEventArgs(propertyName));
         }
+
         private readonly IOrderService orderService;
         private readonly IProductRepository productRepository;
 
-        // Gemmer den aktuelle ordre.
+        // Den aktuelle ordre.
         private Order? _currentOrder;
 
-        // Giver WPF besked, når der oprettes eller vælges en ordre.
         public Order? CurrentOrder
         {
             get => _currentOrder;
-
             set
             {
-                if (_currentOrder == value)
-                    return;
-
                 _currentOrder = value;
                 OnPropertyChanged(nameof(CurrentOrder));
+                OnPropertyChanged(nameof(VisibleOrderLines));
+                OnPropertyChanged(nameof(TotalPrice));
             }
         }
-        // Det produkt, medarbejderen har valgt.
+
+        // Produktet, medarbejderen vælger.
         private Product? _selectedProduct;
 
         public Product? SelectedProduct
         {
             get => _selectedProduct;
-
             set
             {
-                if (_selectedProduct == value)
-                    return;
-
                 _selectedProduct = value;
                 OnPropertyChanged(nameof(SelectedProduct));
             }
         }
-        // Den ordrelinje, medarbejderen har valgt at tilpasse.
-        // Produkterne, der vises i ordreformularen.
+
+        // Ordrelinjen, som medarbejderen tilpasser.
+        private OrderLine? _selectedOrderLine;
+
+        public OrderLine? SelectedOrderLine
+        {
+            get => _selectedOrderLine;
+            set
+            {
+                _selectedOrderLine = value;
+                OnPropertyChanged(nameof(SelectedOrderLine));
+            }
+        }
+
+        // Produkterne fra databasen.
         public ObservableCollection<Product> Products { get; }
-            = new ObservableCollection<Product>();
-        public OrderLine? SelectedOrderLine { get; set; }
-        // Ordrenummeret, som medarbejderen vil søge efter.
-        public int SearchOrderId { get; set; }
+            = new();
 
-        // Besked til medarbejderen efter en søgning.
-        public string SearchMessage { get; set; } = string.Empty;
+        // Valgmuligheder for det valgte produkt.
+        public ObservableCollection<ProteinType> AvailableProteins { get; }
+            = new();
 
-        // Modtager service og repository udefra.
+        public ObservableCollection<SpreadType> AvailableSpreads { get; }
+            = new();
+
+        public ObservableCollection<Ingredient> AvailableIngredients { get; }
+            = new();
+
+        // Viser ordrelinjerne i WPF.
+        public OrderLine[] VisibleOrderLines =>
+            CurrentOrder?.OrderLines.ToArray() ?? Array.Empty<OrderLine>();
+
+        // Viser den aktuelle totalpris.
+        public decimal TotalPrice =>
+            CurrentOrder?.TotalPrice ?? 0;
+
+        // Modtager eksisterende service og repository.
         public CreateOrderViewModel(
             IOrderService orderService,
             IProductRepository productRepository)
         {
             this.orderService = orderService;
             this.productRepository = productRepository;
-            // Henter produkterne fra databasen til WPF.
+
+            // Henter produkterne fra SQL.
             foreach (Product product in productRepository.GetAllProducts())
             {
                 Products.Add(product);
             }
         }
 
-        // UC01: Opretter en ny ordre i hukommelsen.
+        // UC01: Opretter en ny ordre.
         public void CreateOrder()
         {
             CurrentOrder = new Order
             {
-                EmployeeId = 1, // Midlertidigt medarbejder-ID til test.
+                EmployeeId = 1, // Midlertidigt til test.
                 OrderDate = DateTime.Now,
                 TotalPrice = 0,
                 Status = "Created"
             };
-            // Nulstiller den valgte ordrelinje ved oprettelse af en ny ordre.
+
             SelectedOrderLine = null;
         }
 
-
+        // UC02: Tilføjer det valgte produkt.
         public void AddProduct()
         {
-            // Kontrollerer, at der findes en ordre og et valgt produkt.
             if (CurrentOrder == null || SelectedProduct == null)
                 return;
 
-            // Opretter en ny ordrelinje med det valgte produkt.
             OrderLine orderLine = new OrderLine
             {
                 ProductId = SelectedProduct.ProductId,
@@ -111,128 +129,75 @@ namespace MSF.UI.ViewModels
                 LinePrice = SelectedProduct.Price
             };
 
-            // Tilføjer ordrelinjen til den aktuelle ordre.
-            CurrentOrder.OrderLines.Add(orderLine);
-
-            // Vælger den nye ordrelinje, så den kan tilpasses.
-            SelectedOrderLine = orderLine;
-
-            // Opdaterer ordrens samlede pris.
-            CurrentOrder.TotalPrice = CalculatePrice();
             CurrentOrder.OrderLines.Add(orderLine);
 
             SelectedOrderLine = orderLine;
 
-            CurrentOrder.TotalPrice = CalculatePrice();
-
-            // Giver WPF besked om, at ordren er opdateret.
-            OnPropertyChanged(nameof(CurrentOrder));
+            UpdateOrderDisplay();
         }
 
-            // UC02: Registrerer kundens proteinvalg på den valgte ordrelinje.
-            public void SelectProtein(int proteinChoiceId)
-        {
-            // Kontrollerer, at medarbejderen har valgt en ordrelinje.
-            if (SelectedOrderLine == null)
-                return;
-
-            // Gemmer proteinvalget på ordrelinjen.
-            SelectedOrderLine.ProteinChoiceId = proteinChoiceId;
-        }
-
-        // UC02: Registrerer kundens valg af smørelse på ordrelinjen.
-        public void SelectSpread(int spreadChoiceId)
-        {
-            // Kontrollerer, at en ordrelinje er valgt.
-            if (SelectedOrderLine == null)
-                return;
-
-            // Gemmer smørelsens ID på den valgte ordrelinje.
-            SelectedOrderLine.SpreadChoiceId = spreadChoiceId;
-        }
-
-        // UC02: Registrerer en fravalgt ingrediens på den valgte ordrelinje.
-        public void RemoveIngredient(int ingredientId)
-        {
-            // Kontrollerer, at en ordrelinje er valgt.
-            if (SelectedOrderLine == null)
-                return;
-
-            // Bruger den eksisterende metode i OrderLine.
-            SelectedOrderLine.RemoveIngredient(ingredientId);
-        }
-
-        // UC02: Fjerner den valgte ordrelinje fra ordren.
+        // UC02: Fjerner den valgte ordrelinje.
         public void RemoveProduct()
         {
-            // Kontrollerer, at der findes en ordre og en valgt ordrelinje.
             if (CurrentOrder == null || SelectedOrderLine == null)
                 return;
 
-            // Fjerner præcis den ordrelinje, medarbejderen har valgt.
             CurrentOrder.OrderLines.Remove(SelectedOrderLine);
 
-            // Nulstiller valget, da ordrelinjen ikke længere findes i ordren.
             SelectedOrderLine = null;
 
-            // Opdaterer ordrens samlede pris.
-            CurrentOrder.TotalPrice = CalculatePrice();
-            OnPropertyChanged(nameof(CurrentOrder));
+            UpdateOrderDisplay();
         }
 
-        // UC01: Gemmer ordren og dens ordrelinjer.
-        public void SaveOrder()
+        // UC02: Gemmer proteinvalget.
+        public void SelectProtein(int proteinChoiceId)
         {
-            // Kontrollerer, at der findes en ordre.
+            if (SelectedOrderLine == null)
+                return;
+
+            SelectedOrderLine.ProteinChoiceId = proteinChoiceId;
+        }
+
+        // UC02: Gemmer smørelsesvalget.
+        public void SelectSpread(int spreadChoiceId)
+        {
+            if (SelectedOrderLine == null)
+                return;
+
+            SelectedOrderLine.SpreadChoiceId = spreadChoiceId;
+        }
+
+        // UC02: Registrerer et ingrediensfravalg.
+        public void RemoveIngredient(int ingredientId)
+        {
+            if (SelectedOrderLine == null)
+                return;
+
+            SelectedOrderLine.RemoveIngredient(ingredientId);
+        }
+
+        // UC02: Fortryder et ingrediensfravalg.
+        public void UndoRemoveIngredient(int ingredientId)
+        {
+            if (SelectedOrderLine == null)
+                return;
+
+            SelectedOrderLine.RemovedIngredientIds.Remove(ingredientId);
+        }
+
+        // Opdaterer ordreoversigten og totalprisen.
+        private void UpdateOrderDisplay()
+        {
             if (CurrentOrder == null)
                 return;
 
-            // Kontrollerer, at ordren indeholder produkter.
-            if (CurrentOrder.OrderLines.Count == 0)
-                return;
-
-            // Kontrollerer, at medarbejder-ID er angivet.
-            if (CurrentOrder.EmployeeId <= 0)
-                return;
-
-            // Beregner den samlede pris.
             CurrentOrder.TotalPrice = CalculatePrice();
 
-            // Gemmer ordren via service-laget.
-            orderService.SaveOrder(CurrentOrder);
-        }
-        // Opdaterer en eksisterende ordre.
-        public void UpdateOrder()
-        {
-            if (CurrentOrder == null || CurrentOrder.OrderId <= 0)
-                return;
-
-            CurrentOrder.TotalPrice = CalculatePrice();
-
-            orderService.UpdateOrder(CurrentOrder);
+            OnPropertyChanged(nameof(VisibleOrderLines));
+            OnPropertyChanged(nameof(TotalPrice));
         }
 
-        // UC03: Annullerer ordren uden at slette den.
-        // UC03: Annullerer en ordre uden at slette den.
-        public void CancelOrder()
-        {
-            // Kontrollerer, at ordren findes og er gemt.
-            if (CurrentOrder == null || CurrentOrder.OrderId <= 0)
-                return;
-
-            // En annulleret eller afsluttet ordre må ikke annulleres igen.
-            if (CurrentOrder.Status == "Cancelled" ||
-                CurrentOrder.Status == "Completed")
-                return;
-
-            // Sender annulleringen til service-laget.
-            orderService.CancelOrder(CurrentOrder.OrderId);
-
-            // Opdaterer status i hukommelsen.
-            CurrentOrder.Status = "Cancelled";
-        }
-
-        // Beregner den samlede pris for ordrelinjerne.
+        // Beregner ordrens samlede pris.
         public decimal CalculatePrice()
         {
             if (CurrentOrder == null)
@@ -242,28 +207,58 @@ namespace MSF.UI.ViewModels
                 line => line.Quantity * line.UnitPrice);
         }
 
-        // UC04: Søger efter en ordre ud fra ordrenummeret.
-        public void SearchOrder()
+        // UC01: Gemmer ordren via servicelaget.
+        public void SaveOrder()
         {
-            // Kontrollerer, at ordrenummeret er gyldigt.
-            if (SearchOrderId <= 0)
-                return;
-
-            // Henter ordren gennem service-laget.
-            CurrentOrder = orderService.GetOrderById(SearchOrderId);
-
-            // Nulstiller den tidligere valgte ordrelinje.
-            SelectedOrderLine = null;
-
-            // Kontrollerer, om ordren blev fundet.
             if (CurrentOrder == null)
-            {
-                SearchMessage = "Ordren blev ikke fundet.";
                 return;
-            }
 
-            SearchMessage = "Ordren blev fundet.";
+            if (CurrentOrder.OrderLines.Count == 0)
+                return;
+
+            if (CurrentOrder.EmployeeId <= 0)
+                return;
+
+            CurrentOrder.TotalPrice = CalculatePrice();
+
+            orderService.SaveOrder(CurrentOrder);
+
+            OnPropertyChanged(nameof(CurrentOrder));
+            OnPropertyChanged(nameof(TotalPrice));
         }
 
+        // Opdaterer en eksisterende ordre.
+        public void UpdateOrder()
+        {
+            if (CurrentOrder == null || CurrentOrder.OrderId <= 0)
+                return;
+
+            CurrentOrder.TotalPrice = CalculatePrice();
+
+            orderService.UpdateOrder(CurrentOrder);
+
+            OnPropertyChanged(nameof(TotalPrice));
+        }
+
+        // Modtager produktets valgmuligheder fra repositorylaget.
+        // Bruges, når Martin har leveret metoderne.
+        public void SetProductOptions(
+            IEnumerable<ProteinType> proteins,
+            IEnumerable<SpreadType> spreads,
+            IEnumerable<Ingredient> ingredients)
+        {
+            AvailableProteins.Clear();
+            AvailableSpreads.Clear();
+            AvailableIngredients.Clear();
+
+            foreach (ProteinType protein in proteins)
+                AvailableProteins.Add(protein);
+
+            foreach (SpreadType spread in spreads)
+                AvailableSpreads.Add(spread);
+
+            foreach (Ingredient ingredient in ingredients)
+                AvailableIngredients.Add(ingredient);
+        }
     }
 }
