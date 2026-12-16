@@ -1,16 +1,7 @@
-﻿using MSF.Models;
+using MSF.Models;
 using MSF.UI.ViewModels;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace MSF.UI.Views
 {
@@ -86,11 +77,9 @@ namespace MSF.UI.Views
         private void Ingredient_Unchecked(object sender, RoutedEventArgs e)
         {
             if (sender is CheckBox checkBox &&
-                checkBox.DataContext is Ingredient ingredient &&
-                _viewModel.SelectedOrderLine != null)
+                checkBox.DataContext is Ingredient ingredient)
             {
-                _viewModel.SelectedOrderLine.RemovedIngredientIds
-                    .Remove(ingredient.IngredientId);
+                _viewModel.UndoRemoveIngredient(ingredient.IngredientId);
             }
         }
     }
