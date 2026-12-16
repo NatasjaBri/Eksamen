@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -45,6 +45,15 @@ namespace MSF.UI.ViewModels
             set
             {
                 _selectedProduct = value;
+
+                SetProductOptions(
+                    _selectedProduct?.ProteinTypes.AsEnumerable()
+                        ?? Enumerable.Empty<ProteinType>(),
+                    _selectedProduct?.SpreadTypes.AsEnumerable()
+                        ?? Enumerable.Empty<SpreadType>(),
+                    _selectedProduct?.Ingredients.AsEnumerable()
+                        ?? Enumerable.Empty<Ingredient>());
+
                 OnPropertyChanged(nameof(SelectedProduct));
             }
         }
@@ -61,14 +70,16 @@ namespace MSF.UI.ViewModels
 
                 _selectedOrderLine = value;
 
-                // Valgmulighederne følger produktet på den valgte ordrelinje.
                 Product? product = Products.FirstOrDefault(
                     p => p.ProductId == value?.ProductId);
 
                 SetProductOptions(
-                    product?.ProteinTypes.AsEnumerable() ?? Enumerable.Empty<ProteinType>(),
-                    product?.SpreadTypes.AsEnumerable() ?? Enumerable.Empty<SpreadType>(),
-                    Enumerable.Empty<Ingredient>());
+                    product?.ProteinTypes.AsEnumerable()
+                        ?? Enumerable.Empty<ProteinType>(),
+                    product?.SpreadTypes.AsEnumerable()
+                        ?? Enumerable.Empty<SpreadType>(),
+                    product?.Ingredients.AsEnumerable()
+                        ?? Enumerable.Empty<Ingredient>());
 
                 OnPropertyChanged(nameof(SelectedOrderLine));
             }
@@ -106,7 +117,7 @@ namespace MSF.UI.ViewModels
         {
             CurrentOrder = new Order
             {
-                EmployeeId = 1, // Midlertidigt medarbejder-ID til test.
+                EmployeeId = 1,
                 OrderDate = DateTime.Now,
                 TotalPrice = 0,
                 Status = "Created"
@@ -131,7 +142,6 @@ namespace MSF.UI.ViewModels
 
             CurrentOrder.OrderLines.Add(orderLine);
 
-            // Opdatér listen, før WPF vælger den nye linje.
             UpdateOrderDisplay();
             SelectedOrderLine = orderLine;
         }
