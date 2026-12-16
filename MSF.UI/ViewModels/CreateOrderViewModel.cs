@@ -1,16 +1,16 @@
-﻿using MSF.Models;
-using MSF.Services;
-using MSF.Repositories;
-using System;
-using System.Linq;
-using System.ComponentModel;
+﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using MSF.Models;
+using MSF.Repositories;
+using MSF.Services;
 
 namespace MSF.UI.ViewModels
 {
     public class CreateOrderViewModel : INotifyPropertyChanged
     {
-        // Giver WPF besked, når noget ændres.
         public event PropertyChangedEventHandler? PropertyChanged;
 
         private void OnPropertyChanged(string propertyName)
@@ -23,7 +23,6 @@ namespace MSF.UI.ViewModels
         private readonly IOrderService orderService;
         private readonly IProductRepository productRepository;
 
-        // Den aktuelle ordre.
         private Order? _currentOrder;
 
         public Order? CurrentOrder
@@ -38,7 +37,6 @@ namespace MSF.UI.ViewModels
             }
         }
 
-        // Produktet, medarbejderen vælger.
         private Product? _selectedProduct;
 
         public Product? SelectedProduct
@@ -51,7 +49,6 @@ namespace MSF.UI.ViewModels
             }
         }
 
-        // Ordrelinjen, som medarbejderen tilpasser.
         private OrderLine? _selectedOrderLine;
 
         public OrderLine? SelectedOrderLine
@@ -59,34 +56,38 @@ namespace MSF.UI.ViewModels
             get => _selectedOrderLine;
             set
             {
+                if (_selectedOrderLine == value)
+                    return;
+
                 _selectedOrderLine = value;
+
+                // Valgmulighederne følger produktet på den valgte ordrelinje.
+                Product? product = Products.FirstOrDefault(
+                    p => p.ProductId == value?.ProductId);
+
+                SetProductOptions(
+                    product?.ProteinTypes.AsEnumerable() ?? Enumerable.Empty<ProteinType>(),
+                    product?.SpreadTypes.AsEnumerable() ?? Enumerable.Empty<SpreadType>(),
+                    Enumerable.Empty<Ingredient>());
+
                 OnPropertyChanged(nameof(SelectedOrderLine));
             }
         }
 
-        // Produkterne fra databasen.
-        public ObservableCollection<Product> Products { get; }
-            = new();
+        public ObservableCollection<Product> Products { get; } = new();
 
-        // Valgmuligheder for det valgte produkt.
-        public ObservableCollection<ProteinType> AvailableProteins { get; }
-            = new();
+        public ObservableCollection<ProteinType> AvailableProteins { get; } = new();
 
-        public ObservableCollection<SpreadType> AvailableSpreads { get; }
-            = new();
+        public ObservableCollection<SpreadType> AvailableSpreads { get; } = new();
 
-        public ObservableCollection<Ingredient> AvailableIngredients { get; }
-            = new();
+        public ObservableCollection<Ingredient> AvailableIngredients { get; } = new();
 
-        // Viser ordrelinjerne i WPF.
         public OrderLine[] VisibleOrderLines =>
             CurrentOrder?.OrderLines.ToArray() ?? Array.Empty<OrderLine>();
 
-        // Viser den aktuelle totalpris.
         public decimal TotalPrice =>
             CurrentOrder?.TotalPrice ?? 0;
 
-        // Modtager eksisterende service og repository.
         public CreateOrderViewModel(
             IOrderService orderService,
             IProductRepository productRepository)
@@ -94,19 +95,18 @@ namespace MSF.UI.ViewModels
             this.orderService = orderService;
             this.productRepository = productRepository;
 
-            // Henter produkterne fra SQL.
-            foreach (Product product in productRepository.GetAllProducts())
+            foreach (Product product in this.productRepository.GetAllProducts())
             {
                 Products.Add(product);
             }
         }
 
-        // UC01: Opretter en ny ordre.
+        // UC01: Opretter en ny ordre i hukommelsen.
         public void CreateOrder()
         {
             CurrentOrder = new Order
             {
-                EmployeeId = 1, // Midlertidigt til test.
+                EmployeeId = 1, // Midlertidigt medarbejder-ID til test.
                 OrderDate = DateTime.Now,
                 TotalPrice = 0,
                 Status = "Created"
@@ -115,7 +115,7 @@ namespace MSF.UI.ViewModels
             SelectedOrderLine = null;
         }
 
-        // UC02: Tilføjer det valgte produkt.
+        // UC02: Tilføjer produktet og vælger den nye ordrelinje.
         public void AddProduct()
         {
             if (CurrentOrder == null || SelectedProduct == null)
@@ -131,25 +131,21 @@ namespace MSF.UI.ViewModels
 
             CurrentOrder.OrderLines.Add(orderLine);
 
-            SelectedOrderLine = orderLine;
-
+            // Opdatér listen, før WPF vælger den nye linje.
             UpdateOrderDisplay();
+            SelectedOrderLine = orderLine;
         }
 
-        // UC02: Fjerner den valgte ordrelinje.
         public void RemoveProduct()
         {
             if (CurrentOrder == null || SelectedOrderLine == null)
                 return;
 
             CurrentOrder.OrderLines.Remove(SelectedOrderLine);
-
             SelectedOrderLine = null;
-
             UpdateOrderDisplay();
         }
 
-        // UC02: Gemmer proteinvalget.
         public void SelectProtein(int proteinChoiceId)
         {
             if (SelectedOrderLine == null)
@@ -158,7 +154,6 @@ namespace MSF.UI.ViewModels
             SelectedOrderLine.ProteinChoiceId = proteinChoiceId;
         }
 
-        // UC02: Gemmer smørelsesvalget.
         public void SelectSpread(int spreadChoiceId)
         {
             if (SelectedOrderLine == null)
@@ -167,7 +162,6 @@ namespace MSF.UI.ViewModels
             SelectedOrderLine.SpreadChoiceId = spreadChoiceId;
         }
 
-        // UC02: Registrerer et ingrediensfravalg.
         public void RemoveIngredient(int ingredientId)
         {
             if (SelectedOrderLine == null)
@@ -176,7 +170,6 @@ namespace MSF.UI.ViewModels
             SelectedOrderLine.RemoveIngredient(ingredientId);
         }
 
-        // UC02: Fortryder et ingrediensfravalg.
         public void UndoRemoveIngredient(int ingredientId)
         {
             if (SelectedOrderLine == null)
@@ -185,7 +178,6 @@ namespace MSF.UI.ViewModels
             SelectedOrderLine.RemovedIngredientIds.Remove(ingredientId);
         }
 
-        // Opdaterer ordreoversigten og totalprisen.
         private void UpdateOrderDisplay()
         {
             if (CurrentOrder == null)
@@ -197,7 +189,6 @@ namespace MSF.UI.ViewModels
             OnPropertyChanged(nameof(TotalPrice));
         }
 
-        // Beregner ordrens samlede pris.
         public decimal CalculatePrice()
         {
             if (CurrentOrder == null)
@@ -227,7 +218,6 @@ namespace MSF.UI.ViewModels
             OnPropertyChanged(nameof(TotalPrice));
         }
 
-        // Opdaterer en eksisterende ordre.
         public void UpdateOrder()
         {
             if (CurrentOrder == null || CurrentOrder.OrderId <= 0)
@@ -240,8 +230,7 @@ namespace MSF.UI.ViewModels
             OnPropertyChanged(nameof(TotalPrice));
         }
 
-        // Modtager produktets valgmuligheder fra repositorylaget.
-        // Bruges, når Martin har leveret metoderne.
+        // Opdaterer de valgmuligheder, som WPF viser.
         public void SetProductOptions(
             IEnumerable<ProteinType> proteins,
             IEnumerable<SpreadType> spreads,
