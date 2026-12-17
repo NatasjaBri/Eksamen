@@ -13,7 +13,6 @@ namespace MSF.Data
         {
             connectionString = connectionString = "Server=localhost\\SQL2025NY;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
 
-            //"Server=.\\SQL2025;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
             //connectionString = "Server=localhost;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
         }
 

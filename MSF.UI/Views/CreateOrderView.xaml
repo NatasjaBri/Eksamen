@@ -27,7 +27,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Auto">
+                  HorizontalScrollBarVisibility="Disabled">
 
         <StackPanel MinWidth="1050" Margin="25">
 
@@ -158,13 +158,12 @@
                                    Margin="0,0,0,5"/>
 
                         <ComboBox x:Name="ProteinComboBox"
-                                  ItemsSource="{Binding AvailableProteins}"
-                                  DisplayMemberPath="ProteinName"
-                                  SelectedValuePath="ProteinChoiceId"
-                                  SelectedValue="{Binding SelectedOrderLine.ProteinChoiceId, Mode=TwoWay}"
-                                  SelectionChanged="ProteinComboBox_SelectionChanged"
-                                  Height="35"
-                                  Margin="0,0,0,20"/>
+                                    ItemsSource="{Binding AvailableProteins}"
+                                    DisplayMemberPath="ProteinName"
+                                    SelectedValuePath="ProteinChoiceId"
+                                    SelectionChanged="ProteinComboBox_SelectionChanged"
+                                    Height="35"
+                                    Margin="0,0,0,20"/>
 
                         <!-- SMØRELSE -->
                         <TextBlock Text="Vælg smørelse"

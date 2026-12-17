@@ -70,9 +70,10 @@ namespace MSF.UI.ViewModels
 
         // UC04: Søger efter en ordre.
         // UC04: Søger efter en ordre ud fra ordrenummeret.
+        // UC04: Søger efter en ordre ud fra ordrenummeret.
         public void SearchOrder()
         {
-            // Kontrollerer, om medarbejderen har indtastet et gyldigt ordrenummer.
+            // Kontrollerer, om ordrenummeret er gyldigt.
             if (!int.TryParse(SearchOrderId, out int orderId) || orderId <= 0)
             {
                 FoundOrder = null;
@@ -80,17 +81,26 @@ namespace MSF.UI.ViewModels
                 return;
             }
 
-            // Henter ordren gennem service-laget.
-            FoundOrder = orderService.GetOrderById(orderId);
-
-            // Kontrollerer, om ordren blev fundet.
-            if (FoundOrder == null)
+            try
             {
-                SearchMessage = "Ordren blev ikke fundet.";
-                return;
-            }
+                // Henter ordren gennem service-laget.
+                FoundOrder = orderService.GetOrderById(orderId);
 
-            SearchMessage = "Ordren blev fundet.";
+                if (FoundOrder == null)
+                {
+                    SearchMessage = "Ordren blev ikke fundet.";
+                    return;
+                }
+
+                SearchMessage = "Ordren blev fundet.";
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex)
+                when (ex.Number == 50030)
+            {
+                // SQL Server melder, at ordren ikke findes.
+                FoundOrder = null;
+                SearchMessage = "Ordren blev ikke fundet.";
+            }
         }
 
         // UC03: Annullerer den fundne ordre via service-laget.
