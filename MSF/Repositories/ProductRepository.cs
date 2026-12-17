@@ -17,7 +17,7 @@ namespace MSF.Repositories
             this.databaseConnection = databaseConnection;
         }
 
-        // Henter alle produkter med protein, smørelse og ingredienser.
+        
         // Henter alle produkter med protein, smørelse og ingredienser.
         public List<Product> GetAllProducts()
         {

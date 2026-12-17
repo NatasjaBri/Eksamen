@@ -11,9 +11,9 @@ namespace MSF.Data
 
         public DatabaseConnection()
         {
-            connectionString = connectionString = "Server=localhost\\SQL2025NY;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
+            //connectionString = connectionString = "Server=localhost\\SQL2025NY;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
 
-            //connectionString = "Server=localhost;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
+            connectionString = "Server=localhost;Database=MarrakechStreetFoodDB_V2;Trusted_Connection=True;TrustServerCertificate=True;";
         }
 
         public SqlConnection GetConnection()

@@ -64,9 +64,5 @@ namespace MSF.Services
 			return orderRepository.GetById(orderId);
 		}
 
-		public decimal CalculateTotalPrice(Order order)
-		{
-			return order.OrderLines.Sum(line => line.LinePrice * line.Quantity);
-        }
 	}
 }
