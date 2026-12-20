@@ -48,8 +48,7 @@ namespace MSF.Services
                 return false;
 
             // Afsluttede og annullerede ordrer må ikke annulleres igen.
-            if (order.Status == "Completed" ||
-                order.Status == "Cancelled")
+            if (order.Status == "Completed" || order.Status == "Cancelled")
                 return false;
 
             // Annullerer ordren via repository-laget.
